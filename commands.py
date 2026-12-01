@@ -1,6 +1,8 @@
 """Native `hermes bend` commands."""
 import json
+import subprocess
 
+from .qualification import qualify
 from .verify_core import BendVerifyError
 from .receipts import export_receipt, read_receipt, replay
 
@@ -17,11 +19,17 @@ def setup_parser(parser):
     replay_cmd.add_argument("--project", required=True, dest="project_dir")
     replay_cmd.add_argument("--receipt", help="Create a new receipt for this replay")
     commands.add_parser("last-receipt", help="Print the active profile's most recent receipt")
+    law = commands.add_parser('qualify-law', help='Prove and evaluate every finite policy row offline')
+    law.add_argument('spec')
+    law.add_argument('--output', required=True, help='Write a new pack; refuses overwrite')
 
 
 def run(service, args):
     try:
-        if args.bend_command == "doctor":
+        if args.bend_command == 'qualify-law':
+            result = qualify(service, args.spec, args.output)
+            code = 0
+        elif args.bend_command == "doctor":
             result = service.doctor()
             code = 0
         elif args.bend_command == "last-receipt":
@@ -39,6 +47,9 @@ def run(service, args):
             export_receipt(result, args.receipt)
     except (BendVerifyError, OSError) as exc:
         result = {"success": False, "error": str(exc), "code": getattr(exc, "code", "io_error")}
+        code = 2
+    except subprocess.TimeoutExpired:
+        result = {'success': False, 'error': 'Bend runtime exceeded the qualification budget', 'code': 'bend_timeout'}
         code = 2
     print(json.dumps(result, indent=2, ensure_ascii=False))
     raise SystemExit(code)

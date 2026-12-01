@@ -1,0 +1,10 @@
+{
+  "id": "BEND-DEMO-001",
+  "version": 1,
+  "tool": "bend_run",
+  "field": "mode",
+  "allow": ["calculate"],
+  "rows": {"calculate": true, "preview": false},
+  "unknown": false,
+  "alternative": "Use mode=calculate."
+}

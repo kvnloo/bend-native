@@ -1,8 +1,8 @@
 # Bend for Hermes
 
 A native Hermes plugin for the edit → prove → verify loop in Bend projects.
-Hermes orchestrates; Bend checks the proof. This plugin adds one model tool,
-`bend_verify`, the `hermes bend` CLI, and the `bend:workflow` skill without changing
+Hermes orchestrates; Bend checks the proof. This plugin adds two model tools,
+`bend_verify` and `bend_run`, the `hermes bend` CLI, and the `bend:workflow` skill without changing
 Hermes core or adding dependencies to every user's installation. Version 0.4 also
 adds `hermes z0`, the `bend:z0-stack` skill, and optional downstream z0 observation
 and State Packet composition; observation defaults to off.
@@ -149,6 +149,66 @@ and its [kernel](https://github.com/kvnloo/hermes-agent/issues/388),
 [dependency replay](https://github.com/kvnloo/hermes-agent/issues/390) follow-ups
 define the verification boundary. Automated edit gates or task-success claims
 need their own qualified evidence; enabling this plugin does not establish them.
+
+## Pure evaluation and opt-in laws
+
+`bend_run` evaluates an unsigned 32-bit integer or a JSON tree such as
+`{"op":"mul","left":{"op":"add","left":2,"right":3},"right":4}`. The only
+operations are `add`, `sub`, and `mul` (wrap modulo 2³²). `mode: calculate`
+runs the generated Bend program; `mode: preview` returns its source without
+running it. Arbitrary source, paths, imports, environment and compiler flags
+are not accepted. The installed Bend executable is trusted operator software;
+this is not an OS sandbox for arbitrary code.
+
+To try the sample law, start with a disposable `HERMES_HOME` and an absolute
+path to the installed Bend executable. Install and enable the plugin, then run:
+
+```sh
+hermes config set plugins.entries.bend.settings.executable /path/to/bend/bin/bend
+# From a checkout of this repository; lean and leanc must be on PATH.
+hermes bend qualify-law examples/tool-mode/law.json --output /absolute/path/demo-pack.json
+hermes config set plugins.entries.bend.settings.laws '[{"id":"BEND-DEMO-001","tool":"bend_run","mode":"enforce","pack":"/absolute/path/demo-pack.json","sha256":"SHA_FROM_QUALIFY_LAW"}]'
+```
+
+Restart Hermes. Ask it to call `bend_run` with `mode: preview` and expression
+`5`, then `mode: calculate` and the same expression. The first is denied with
+`BEND-DEMO-001` and a suggested alternate mode; the second runs and returns `5`.
+Clearing the list (`hermes config set plugins.entries.bend.settings.laws '[]'`)
+and restarting disables the gate. The built-in observer is a separate switch.
+
+| Per-law mode | Pinned allow | Pinned deny or unknown | Pack missing or changed |
+| --- | --- | --- | --- |
+| `off` (default) | Continue | Continue | Continue |
+| `shadow` | Continue | Continue, record would-deny | Continue, record pack error |
+| `enforce` | Continue through remaining Hermes guards | Block exact tool | Block exact tool with a different message |
+
+Configured IDs and tool names are operator-owned. No existing rule changes
+owners. The gate observes the args at Hermes's `pre_tool_call` seam, not direct
+registry calls, shell subprocesses, or later modifications by another plugin.
+Do not install a later argument-rewriting plugin on the same projection.
+A valid operator pin, not metadata supplied by the model or trusted by the pack
+itself, authorizes the table. A verified emitted book is not source-equivalence
+or Python projection proof; see [design notes](docs/DESIGN-laws-gate.md).
+
+### Warm pre-dispatch latency
+
+Measured on a Linux x86-64 Boat small box, using Hermes
+`50a6abca7cff83afb0ebfe930a77c67311aa1044`, one law, 2,000 samples per case
+after 100 warm-up calls. This measures actual Hermes pre-tool hook dispatch,
+not model transport, Bend execution, startup, or offline qualification.
+
+| mode | class | p50 ms | p95 ms | p99 ms | max ms |
+| --- | --- | ---: | ---: | ---: | ---: |
+| off | calculate | 0.203 | 0.487 | 1.210 | 2.308 |
+| enforce | calculate | 0.159 | 0.335 | 1.137 | 3.364 |
+| enforce | preview | 0.454 | 1.764 | 2.101 | 2.813 |
+| enforce | unknown | 0.369 | 1.194 | 2.003 | 4.014 |
+| shadow | preview | 0.389 | 1.226 | 1.996 | 3.819 |
+
+```sh
+python scripts/bench_laws.py --hermes-root /path/to/hermes --pack /absolute/path/demo-pack.json --samples 2000
+```
+
 
 ## Development
 
