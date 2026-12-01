@@ -1,29 +1,12 @@
 name: bend
 version: 0.4.0
-description: "Native Bend proof verification with captured inputs and explicit evidence scope."
+description: "Native Bend verification, pure arithmetic, and opt-in tool-call laws."
 author: kvnloo
 kind: standalone
-platforms:
-  - linux
-  - macos
-provides_tools:
-  - bend_verify
-provides_commands:
-  - bend
-  - z0
-provides_hooks:
-  - on_session_start
-  - pre_llm_call
-  - post_llm_call
-  - pre_api_request
-  - post_api_request
-  - api_request_error
-  - pre_auxiliary_call
-  - post_auxiliary_call
-  - pre_tool_call
-  - post_tool_call
-  - subagent_stop
-  - on_session_end
+platforms: [linux, macos]
+provides_tools: [bend_verify, bend_run]
+provides_commands: [bend, z0]
+provides_hooks: [on_session_start, pre_llm_call, post_llm_call, pre_api_request, post_api_request, api_request_error, pre_auxiliary_call, post_auxiliary_call, pre_tool_call, post_tool_call, subagent_stop, on_session_end]
 config_schema:
   stack_mode:
     type: str
@@ -40,7 +23,6 @@ config_schema:
     default: 11501
     label: Local z0 service port
     description: Existing z0int intelligence service on 127.0.0.1. Used only by explicit runtime commands.
-
   executable:
     type: str
     default: bend
@@ -51,3 +33,8 @@ config_schema:
     default: ""
     label: Bend dependency cache
     description: Existing Bend Hub cache directory. Empty uses the host user's .bend/lib. No downloads are performed.
+  laws:
+    type: list
+    default: []
+    label: Pinned tool-call laws
+    description: List of id, tool, mode, pack and sha256 entries. Restart after changing.

@@ -1,0 +1,31 @@
+{
+  "alternative": "Use mode=calculate.",
+  "evidence": "named-domain-rows",
+  "field": "mode",
+  "id": "BEND-DEMO-001",
+  "proof": {
+    "input_manifest_sha256": "9adc92753415bd3ea65dab3e72e9dd99a6612912a275220675a64df085287a32",
+    "kernel_sha256_after": "a7e5203de58d989b97e759c014d2347d4355ebc652d696012c7552db0716bfca",
+    "named_rows": [
+      "domain_row_0",
+      "domain_row_1",
+      "domain_row_2"
+    ],
+    "proof_sha256": "8dceb5dad79bbd3b3173361be7c3f518c9352c8045ca527da4bf4fc07a7da8d8",
+    "runtime_identity": {
+      "base.bend": "c742fae9c49b14f0cc9128429a2c6109364c8a933a142f2c90b9f2e5fd976661",
+      "bend": "7fafb749dd33df446a0cb5839c5694df237312a8e8048d2e9420480164ff5934",
+      "bendtt.lean": "61e0d2d9f4ddd7dd8bb1497fa612fb49a7274fcac647bf70702ba22321d7c292"
+    },
+    "source_semantics_attested": false,
+    "verification_scope": "bend-emitted-book"
+  },
+  "rows": {
+    "calculate": true,
+    "preview": false
+  },
+  "schema": 1,
+  "tool": "bend_run",
+  "unknown": false,
+  "version": 1
+}

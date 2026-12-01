@@ -29,17 +29,22 @@ class Stack:
         self.error = None
 
     def home(self):
-        return get_hermes_home().resolve() / 'plugin-data' / 'bend' / 'z0'
+        return get_hermes_home() / 'plugin-data' / 'bend' / 'z0'
 
     def enabled(self):
         return self.ctx.get_config('stack_mode', 'off') == 'shadow'
 
     def callback(self, event):
         def record(**payload):
-            if not self.enabled() or self.closed:
+            if self.closed:
                 return None
             try:
+                law_events = payload.get('bend_laws') if event == 'pre_tool_call' else None
+                if not law_events and not self.enabled():
+                    return None
                 row = observer._row(event, payload)
+                if law_events:
+                    row['bend_laws'] = list(law_events)
                 # Ambient lab environment flags cannot opt this native plugin into raw capture.
                 row.pop('request', None)
                 row.pop('response', None)
